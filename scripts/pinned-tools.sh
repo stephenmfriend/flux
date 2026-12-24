@@ -30,7 +30,9 @@
 #
 # install verifies every download against the checksum the tool's maintainers
 # publish with the release, before anything is extracted or made executable.
-# A mismatch or a missing checksum entry installs nothing.
+# A mismatch or a missing checksum entry installs nothing. The checksum file
+# comes from the same release as the download, so this detects a corrupt or
+# partial download, not a release replaced by someone who controls it.
 #
 # Written for bash 3.2: a macOS shell outside Nix resolves `env bash` to
 # /bin/bash, so no associative arrays or mapfile.
@@ -81,8 +83,9 @@ manifest_value() {
 }
 
 # pinned_version prints the manifest version of tool $1, failing when the
-# manifest does not pin it or the value is not a plain version string (it is
-# interpolated into download URLs and file paths).
+# manifest does not pin it or the value is not strictly X.Y.Z. The value is
+# interpolated into download URLs and file paths, and `check` reads only X.Y.Z
+# from a tool's output, so a prefixed or pre-release pin could never pass.
 pinned_version() {
   local key version
   key=$(manifest_key "$1")
@@ -91,8 +94,8 @@ pinned_version() {
     echo "pinned-tools: ${manifest} does not pin $1 (no ${key} line)" >&2
     return 1
   fi
-  if [[ ! "$version" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]*$ ]]; then
-    echo "pinned-tools: ${key}='${version}' in ${manifest} is not a version" >&2
+  if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "pinned-tools: ${key}='${version}' in ${manifest} is not an X.Y.Z version" >&2
     return 1
   fi
   echo "$version"
@@ -283,7 +286,7 @@ install_tool() {
     *.zip) unzip -q "$archive" -d "${work}/extract" ;;
     *.pkg) pkgutil --expand-full "$archive" "${work}/extract/pkg" ;;
     esac
-    binary=$(find "${work}/extract" -type f -name "$tool" -perm -u+x | head -1)
+    binary=$(find "${work}/extract" -type f -name "$tool" -perm -u+x -print -quit)
   fi
   if [[ -z "$binary" ]]; then
     echo "pinned-tools: no '${tool}' executable inside $(basename "$asset_url")" >&2
@@ -307,6 +310,9 @@ check_tool() {
     echo "  ${tool}: not on PATH (want ${version} in ${tools_dir})" >&2
     return 1
   fi
+  # tools_dir is a physical path, so resolve symlinks in the PATH entry too
+  # (macOS /var is a link to /private/var).
+  resolved="$(cd "${resolved%/*}" && pwd -P)/${tool}"
   if [[ "$resolved" != "${tools_dir}/${tool}" ]]; then
     echo "  ${tool}: PATH resolves ${resolved}, not ${tools_dir}/${tool}" >&2
     return 1

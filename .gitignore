@@ -33,3 +33,7 @@ packages/data/flux.sqlite*
 packages/data/flux.json
 .env.local
 .flux/
+
+# Agent git worktrees
+.claude/worktrees/
+.worktrees/

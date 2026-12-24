@@ -2,6 +2,14 @@
 
 This file provides guidance to AI agents when working with code in this repository.
 
+## Git workflow
+
+This repository uses **worktrees and pull requests**. `main` is protected on GitHub.
+
+- Do branch work in its own worktree, created from `origin/main`. Never switch the branch of the shared checkout.
+- In a new worktree, run `./scripts/shell-exec.sh task init-worktree` before you build, test or commit.
+- Changes reach `main` only through a pull request, squash-merged unless it merges the upstream project. Don't push to `main`.
+
 ## Project Overview
 
 Flux is a Kanban board application with multi-project support, designed for both web UI and AI assistant integration via MCP (Model Context Protocol). It's a TypeScript monorepo with five packages sharing a common data store.

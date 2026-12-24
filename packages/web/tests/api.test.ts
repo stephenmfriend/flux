@@ -41,10 +41,7 @@ describe("project API", () => {
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    // The origin depends on import.meta.env.DEV, which newer Bun versions set in tests.
-    expect(new URL(url, "http://localhost").pathname).toBe(
-      "/api/projects/project-1",
-    );
+    expect(url).toBe("/api/projects/project-1");
     expect(options.method).toBe("DELETE");
     expect(new Headers(options.headers).get("Authorization")).toBe(
       "Bearer test-token",

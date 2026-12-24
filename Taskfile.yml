@@ -1,0 +1,22 @@
+version: "3"
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+    silent: true
+
+  init-worktree:
+    desc: Per-worktree bootstrap (deps, shared build) — run after creating a new worktree
+    cmds:
+      - bun install --frozen-lockfile --ignore-scripts
+      # The other packages import the built output of @flux/shared.
+      - bun run --filter @flux/shared build
+
+  check:
+    desc: Run the same build and tests as CI
+    cmds:
+      - bun run --filter @flux/shared build
+      - bun run test
+      - bun run build
